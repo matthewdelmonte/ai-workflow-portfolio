@@ -2,7 +2,7 @@
 
 An n8n workflow that scores resumes against a job description, cites the wording behind each requirement, and produces a ranked report for a person to review.
 
-**Walkthrough video:** TODO-VIDEO-LINK
+**Walkthrough video:** Coming soon
 
 > This is a portfolio demonstration. It supports a human reviewer and should not be used to make hiring decisions on its own.
 
