@@ -10,7 +10,7 @@ Give a hiring reviewer a ranked, evidence-based starting point that they can che
 |---|---|
 | One job description and one or more resumes per run | Connecting to an applicant tracking system |
 | Text-based PDF and Word (.docx) files | Scanned or image-only files |
-| Scored report, saved record, run log, and failure alert | Contacting, rejecting, or advancing candidates |
+| Scored report, saved record, run log, failure alert, and a [public demo](../demo/README.md) | Contacting, rejecting, or advancing candidates |
 
 ## Workflow stages
 
@@ -45,4 +45,3 @@ Give a hiring reviewer a ranked, evidence-based starting point that they can che
 2. Remove names that aren't on the first line.
 3. Compare ratings with human reviewers on a fictional test set.
 4. Check that quoted evidence actually appears in the resume.
-5. Add a public demo that uses only the fictional samples.

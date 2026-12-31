@@ -1,5 +1,7 @@
 # Resume Screening Demo
 
+**[Open the live demo](https://resume-screening-demo.streamlit.app)**
+
 A Streamlit page that shows a saved report and lets visitors run the workflow live with fictional samples.
 
 ```mermaid

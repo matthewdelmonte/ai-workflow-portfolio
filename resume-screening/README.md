@@ -4,6 +4,8 @@ An n8n workflow that scores resumes against a job description, cites the wording
 
 [![Watch the walkthrough video](https://img.youtube.com/vi/KpS3ydmBLtw/hqdefault.jpg)](https://www.youtube.com/watch?v=KpS3ydmBLtw)
 
+**[Try the live demo](https://resume-screening-demo.streamlit.app)** with fictional samples. No sign-in or setup needed. Live runs are limited each day, and a saved report is always available.
+
 > This is a portfolio demonstration. It supports a human reviewer and should not be used to make hiring decisions on its own.
 
 ## The problem
@@ -131,4 +133,5 @@ You need an n8n instance and an Anthropic API key. Runs use your own API credit.
 ## More detail
 
 - [Project outline](docs/project-outline.md)
+- [How the live demo works](demo/README.md)
 - [Planned feature: input sanitization](docs/input-sanitization.md)
