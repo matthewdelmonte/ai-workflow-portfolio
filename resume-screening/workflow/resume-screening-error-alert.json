@@ -1,0 +1,177 @@
+{
+  "name": "Resume Screening Error Alert",
+  "nodes": [
+    {
+      "id": "5257d686-069d-4f74-945b-93697299b3cc",
+      "name": "On Workflow Error",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "e72d2901-4493-4f72-8ba5-e59293c8e7df",
+      "name": "Email Error Alert",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        224,
+        0
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "your-email@example.com",
+        "subject": "=n8n error: {{ $json.workflow.name }} failed",
+        "emailType": "text",
+        "message": "=The workflow \"{{ $json.workflow.name }}\" failed.\n\nFailed step: {{ $json.execution.lastNodeExecuted || 'Unknown' }}\nError: {{ $json.execution.error ? $json.execution.error.message : 'No error message' }}\nTime: {{ $now.setZone('America/New_York').toFormat('yyyy-LL-dd HH:mm ZZZZ') }}\n\nOpen the failed run: {{ $json.execution.url || 'Not available' }}",
+        "options": {
+          "appendAttribution": false
+        }
+      }
+    },
+    {
+      "id": "dd86e0ec-833d-4a3a-927b-f97c9d08e6c7",
+      "name": "Log Failed Run",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        224,
+        -192
+      ],
+      "parameters": {
+        "columns": {
+          "mappingMode": "defineBelow",
+          "schema": [
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "logged_at",
+              "id": "logged_at",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "status",
+              "id": "status",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "workflow_name",
+              "id": "workflow_name",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "execution_id",
+              "id": "execution_id",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "role_title",
+              "id": "role_title",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "candidates_screened",
+              "id": "candidates_screened",
+              "required": false,
+              "type": "number"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "files_skipped",
+              "id": "files_skipped",
+              "required": false,
+              "type": "number"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "failed_step",
+              "id": "failed_step",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "error_message",
+              "id": "error_message",
+              "required": false,
+              "type": "string"
+            }
+          ],
+          "value": {
+            "candidates_screened": 0,
+            "error_message": "={{ $json.execution?.error?.message || $json.trigger?.error?.message || 'No error message' }}",
+            "execution_id": "={{ String($json.execution?.id ?? '') }}",
+            "failed_step": "={{ $json.execution?.lastNodeExecuted || 'Unknown' }}",
+            "files_skipped": 0,
+            "logged_at": "={{ $now.setZone('America/New_York').toFormat('yyyy-LL-dd HH:mm:ss ZZZZ') }}",
+            "role_title": "",
+            "status": "failed",
+            "workflow_name": "={{ $json.workflow?.name || 'Unknown' }}"
+          }
+        },
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_RUN_LOG_TABLE_ID"
+        },
+        "operation": "insert",
+        "options": {},
+        "resource": "row"
+      },
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "connections": {
+    "On Workflow Error": {
+      "main": [
+        [
+          {
+            "node": "Email Error Alert",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Log Failed Run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

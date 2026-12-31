@@ -388,7 +388,7 @@
         "dataTableId": {
           "__rl": true,
           "mode": "id",
-          "value": "REPLACE_WITH_YOUR_DATA_TABLE_ID"
+          "value": "REPLACE_WITH_RESUME_SCREENINGS_TABLE_ID"
         },
         "columns": {
           "mappingMode": "defineBelow",
@@ -515,18 +515,136 @@
       }
     },
     {
-      "id": "05cc1620-9dcc-40db-b09d-09ea79d4b754",
-      "name": "Show Results",
-      "type": "n8n-nodes-base.form",
-      "typeVersion": 2.6,
+      "id": "59c1eab1-0a72-429a-9aa0-5cb01f6b7d2a",
+      "name": "Log Successful Run",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
       "position": [
         3168,
         112
       ],
       "parameters": {
+        "columns": {
+          "mappingMode": "defineBelow",
+          "schema": [
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "logged_at",
+              "id": "logged_at",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "status",
+              "id": "status",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "workflow_name",
+              "id": "workflow_name",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "execution_id",
+              "id": "execution_id",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "role_title",
+              "id": "role_title",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "candidates_screened",
+              "id": "candidates_screened",
+              "required": false,
+              "type": "number"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "files_skipped",
+              "id": "files_skipped",
+              "required": false,
+              "type": "number"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "failed_step",
+              "id": "failed_step",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "error_message",
+              "id": "error_message",
+              "required": false,
+              "type": "string"
+            }
+          ],
+          "value": {
+            "candidates_screened": "={{ $('Compute Scores').all().length }}",
+            "error_message": "",
+            "execution_id": "={{ String($execution.id) }}",
+            "failed_step": "",
+            "files_skipped": "={{ $('Prepare Inputs').first().json.unreadable.length }}",
+            "logged_at": "={{ $now.setZone('America/New_York').toFormat('yyyy-LL-dd HH:mm:ss ZZZZ') }}",
+            "role_title": "={{ $('Compute Scores').first().json.role_title }}",
+            "status": "success",
+            "workflow_name": "={{ $workflow.name }}"
+          }
+        },
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_RUN_LOG_TABLE_ID"
+        },
+        "operation": "insert",
+        "options": {},
+        "resource": "row"
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "05cc1620-9dcc-40db-b09d-09ea79d4b754",
+      "name": "Show Results",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.6,
+      "position": [
+        3392,
+        112
+      ],
+      "parameters": {
         "operation": "completion",
         "respondWith": "showText",
-        "responseText": "={{ $json.report_html }}"
+        "responseText": "={{ $('Build Report').first().json.report_html }}"
       }
     }
   ],
@@ -737,6 +855,17 @@
       ]
     },
     "Build Report": {
+      "main": [
+        [
+          {
+            "node": "Log Successful Run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Successful Run": {
       "main": [
         [
           {

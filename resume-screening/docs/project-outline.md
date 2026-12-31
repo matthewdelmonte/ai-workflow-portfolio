@@ -10,7 +10,7 @@ Give a hiring reviewer a ranked, evidence-based starting point that they can che
 |---|---|
 | One job description and one or more resumes per run | Connecting to an applicant tracking system |
 | Text-based PDF and Word (.docx) files | Scanned or image-only files |
-| Scored report, saved record, and failure alert | Contacting, rejecting, or advancing candidates |
+| Scored report, saved record, run log, and failure alert | Contacting, rejecting, or advancing candidates |
 
 ## Workflow stages
 
@@ -23,7 +23,8 @@ Give a hiring reviewer a ranked, evidence-based starting point that they can che
 | Quote check | Fan Out Resumes | Code |
 | Rating | Score Candidate | Claude |
 | Scoring | Compute Scores | Code |
-| Log and report | Save Records, Build Report, Show Results | n8n and code |
+| Record, log, and report | Save Records, Build Report, Log Successful Run, Show Results | n8n and code |
+| Failure handling | On Workflow Error, Log Failed Run, Email Error Alert (separate workflow) | n8n |
 | Decision | Outside the workflow | A person |
 
 ## Risks and controls
@@ -34,7 +35,7 @@ Give a hiring reviewer a ranked, evidence-based starting point that they can che
 | The model inflates experience | The prompt requires evidence and forbids stronger wording | The evidence isn't checked by code |
 | Name or location bias | Personal details are removed first | Unusual resume layouts can get through |
 | Wrong file uploaded | Checks for duplicates, document type, and job title | An unrelated job description would still run |
-| A failure goes unnoticed | A separate workflow sends an alert | Depends on the alert being delivered |
+| A failure goes unnoticed | A separate workflow logs the failure and sends an alert | Canceled runs aren't logged |
 | Hidden instructions in an uploaded file | Code calculates the score, and a person decides | Hidden text still reaches the model until [input sanitization](input-sanitization.md) is built |
 | Too much trust in the score | Evidence, warnings, and a review notice in the report | The reviewer has to read them |
 
