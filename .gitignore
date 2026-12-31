@@ -1,0 +1,15 @@
+# Personal working notes
+private/
+
+# Secrets
+.env
+.env.*
+**/.streamlit/secrets.toml
+*credentials*.json
+
+# System and editor files
+.DS_Store
+.idea/
+.vscode/
+__pycache__/
+.venv/

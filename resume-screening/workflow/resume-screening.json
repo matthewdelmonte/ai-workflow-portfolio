@@ -1,0 +1,756 @@
+{
+  "name": "Resume Screening",
+  "nodes": [
+    {
+      "id": "7936cb82-733e-4f25-a9ba-85f647f1b1bc",
+      "name": "Resume Screening Form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.7,
+      "position": [
+        0,
+        112
+      ],
+      "parameters": {
+        "authentication": "basicAuth",
+        "formTitle": "Resume Screening",
+        "formDescription": "Upload one job description and one or more resumes (PDF or Word .docx, text-based) to get ranked, scored fit assessments.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Job Description File",
+              "fieldName": "job_description_file",
+              "fieldType": "file",
+              "multipleFiles": false,
+              "acceptFileTypes": ".pdf,.docx",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Resume Files",
+              "fieldName": "resume_files",
+              "fieldType": "file",
+              "multipleFiles": true,
+              "acceptFileTypes": ".pdf,.docx",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Job Reference (optional, e.g. requisition number)",
+              "fieldName": "job_reference",
+              "fieldType": "text",
+              "requiredField": false
+            }
+          ]
+        },
+        "options": {
+          "path": "resume-screening"
+        }
+      }
+    },
+    {
+      "id": "f6d636f0-62c6-4365-96d3-e0c1b8f1bb66",
+      "name": "Normalize Files",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        112
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const item = $input.all()[0];\nconst binary = item.binary || {};\nconst keys = Object.keys(binary);\nconst jdKey = keys.find((k) => /job/i.test(k));\nif (!jdKey) { throw new Error('Please upload the job description file'); }\nconst resumeKeys = keys.filter((k) => k !== jdKey);\nif (!resumeKeys.length) { throw new Error('Please upload at least one resume file'); }\nconst jdFile = binary[jdKey];\nconst dup = resumeKeys.find((k) => binary[k].fileName === jdFile.fileName && String(binary[k].fileSize) === String(jdFile.fileSize));\nif (dup) { throw new Error('The file uploaded as the job description (' + jdFile.fileName + ') is also uploaded as a resume. Please upload the job posting itself in the Job Description File field.'); }\nconst build = (role, key) => {\n  const file = binary[key];\n  const name = file.fileName || key;\n  const ext = (file.fileExtension || name.split('.').pop() || '').toLowerCase();\n  const out = ext === 'docx' ? { ...file, fileName: name + '.zip', fileExtension: 'zip', mimeType: 'application/zip' } : file;\n  return { json: { role, ext, file_name: name }, binary: { data: out } };\n};\n// Give resumes that share a filename a unique label, so each one is matched to its own text\nconst used = new Set();\nconst resumes = resumeKeys.map((k) => {\n  const item = build('resume', k);\n  const original = item.json.file_name;\n  const dot = original.lastIndexOf('.');\n  const base = dot > 0 ? original.slice(0, dot) : original;\n  const suffix = dot > 0 ? original.slice(dot) : '';\n  let label = original;\n  for (let n = 2; used.has(label.toLowerCase()); n++) { label = base + ' (' + n + ')' + suffix; }\n  used.add(label.toLowerCase());\n  item.json.file_name = label;\n  return item;\n});\nreturn [build('job_description', jdKey), ...resumes];"
+      }
+    },
+    {
+      "id": "a83c47d9-9ec4-491d-9f0d-9699e46594a5",
+      "name": "Route by File Type",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        448,
+        112
+      ],
+      "parameters": {
+        "mode": "rules",
+        "rules": {
+          "values": [
+            {
+              "renameOutput": true,
+              "outputKey": "PDF",
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.ext }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "pdf"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "renameOutput": true,
+              "outputKey": "Word",
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.ext }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "docx"
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "3a8e0db9-0da2-480d-9ed1-36ca8b28d8f7",
+      "name": "Extract PDF Text",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.2,
+      "position": [
+        672,
+        16
+      ],
+      "parameters": {
+        "operation": "pdf"
+      }
+    },
+    {
+      "id": "068371c0-059c-452b-9ce9-43c171a5537b",
+      "name": "Set PDF Text",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        896,
+        16
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "pdf-role",
+              "name": "role",
+              "value": "={{ $('Normalize Files').item.json.role }}",
+              "type": "string"
+            },
+            {
+              "id": "pdf-file",
+              "name": "file_name",
+              "value": "={{ $('Normalize Files').item.json.file_name }}",
+              "type": "string"
+            },
+            {
+              "id": "pdf-text",
+              "name": "text",
+              "value": "={{ $json.text }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": false
+      }
+    },
+    {
+      "id": "3de7008e-355f-489d-bbd8-ce0428c0382d",
+      "name": "Unzip Word File",
+      "type": "n8n-nodes-base.compression",
+      "typeVersion": 1.2,
+      "position": [
+        672,
+        208
+      ],
+      "parameters": {
+        "operation": "decompress",
+        "binaryPropertyName": "data",
+        "outputPrefix": "file_"
+      }
+    },
+    {
+      "id": "c3bb5bdf-3ffd-467b-a39e-1cf4a2250d97",
+      "name": "Extract Word Text",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        896,
+        208
+      ],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "language": "javaScript",
+        "jsCode": "let xml = '';\nfor (const key of Object.keys($binary || {})) {\n  const b = $binary[key];\n  const full = ((b.directory ? b.directory + '/' : '') + (b.fileName || '')).replace(/^[/]+/, '');\n  if (full === 'word/document.xml' || (b.fileName || '') === 'word/document.xml') {\n    const buf = await this.helpers.getBinaryDataBuffer($itemIndex, key);\n    xml = buf.toString('utf8');\n    break;\n  }\n}\nif (!xml) { throw new Error('Could not find document text in the Word file (only .docx is supported)'); }\nconst text = xml\n  .replace(/<w:tab\\/>/g, ' ')\n  .replace(/<\\/w:p>/g, '\\n')\n  .replace(/<[^>]+>/g, '')\n  .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '\"').replace(/&apos;/g, \"'\")\n  .replace(/\\n{3,}/g, '\\n\\n')\n  .trim();\nreturn { json: { role: $('Normalize Files').item.json.role, file_name: $('Normalize Files').item.json.file_name, text } };"
+      }
+    },
+    {
+      "id": "5acb890c-2d76-43b9-a2bd-a308549e8c90",
+      "name": "Collect Extracted Texts",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1120,
+        112
+      ],
+      "parameters": {
+        "mode": "append",
+        "numberInputs": 2
+      }
+    },
+    {
+      "id": "af3a6c70-49ba-4615-9df3-fd2d94b8238b",
+      "name": "Prepare Inputs",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1344,
+        112
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const items = $input.all().map((i) => i.json);\nconst jd = items.find((i) => i.role === 'job_description');\nconst expected = $('Normalize Files').all().map((i) => i.json).filter((i) => i.role === 'resume');\nconst redact = (t) => String(t || '')\n  .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+[.][A-Za-z]{2,}/g, '[email removed]')\n  .replace(/(https?:[/][/])?(www[.])?(linkedin|github)[.]com[^ ]*/gi, '[link removed]')\n  .replace(/[+(]?[0-9][0-9 ()._-]{8,}[0-9]/g, (m) => (m.replace(/[^0-9]/g, '').length >= 10 ? '[phone removed]' : m));\nconst addr = /[0-9]{1,6} [A-Za-z0-9 .]{2,40} (Street|St|Avenue|Ave|Road|Rd|Boulevard|Blvd|Lane|Ln|Drive|Dr|Court|Ct|Way|Place|Pl)(?![A-Za-z])[.]?/gi;\nconst titleWords = /engineer|developer|manager|analyst|resume|curriculum|cv|scientist|designer|consultant|summary|profile/i;\nconst states = 'AL|AK|AZ|AR|CA|CO|CT|DE|DC|FL|GA|HI|ID|IL|IN|IA|KS|KY|LA|ME|MD|MA|MI|MN|MS|MO|MT|NE|NV|NH|NJ|NM|NY|NC|ND|OH|OK|OR|PA|RI|SC|SD|TN|TX|UT|VT|VA|WA|WV|WI|WY';\nconst cityState = new RegExp('(^|[^A-Za-z])[A-Z][A-Za-z.]+( [A-Z][A-Za-z.]+){0,2}, (' + states + ')(?![A-Za-z])', 'g');\nconst blind = (t) => {\n  const firstLine = t.split(String.fromCharCode(10)).find((l) => l.trim().length > 0) || '';\n  let out = t;\n  if (firstLine.length <= 60 && !titleWords.test(firstLine)) {\n    out = out.replace(firstLine, firstLine.split(' ').map((w) => (/^[A-Za-z][.]?$/.test(w) ? '[name removed]' : w)).join(' '));\n    firstLine.split(' ').map((w) => w.replace(/[^A-Za-z]/g, '')).filter((w) => w.length >= 2).forEach((tok) => {\n      out = out.replace(new RegExp('(^|[^A-Za-z])' + tok + '(?![A-Za-z])', 'gi'), '$1[name removed]');\n    });\n  }\n  return out.replace(addr, '[address removed]').replace(cityState, '$1[location removed]');\n};\nconst nameOf = (t, fileName) => {\n  const firstLine = (t.split(String.fromCharCode(10)).find((l) => l.trim().length > 0) || '').split(/[|,]/)[0].trim();\n  const words = firstLine.split(/ +/).filter(Boolean);\n  if (firstLine.length <= 60 && words.length >= 2 && words.length <= 5 && !titleWords.test(firstLine) && !/[0-9@]/.test(firstLine)) { return firstLine; }\n  return String(fileName || '').replace(/[.][A-Za-z0-9]+$/, '');\n};\nif (!jd || String(jd.text || '').trim().length < 100) {\n  throw new Error('The job description has no readable text. If it is a scanned or image-only file, upload a text-based PDF or Word file.');\n}\nconst normText = (t) => String(t || '').replace(/[^A-Za-z0-9]+/g, ' ').trim().toLowerCase();\nconst jdNorm = normText(jd.text);\nconst sameAsResume = items.find((i) => i.role === 'resume' && normText(i.text) === jdNorm);\nif (sameAsResume) { throw new Error('The job description file has the same text as the resume ' + sameAsResume.file_name + '. Please upload the job posting itself in the Job Description File field.'); }\nconst resumes = [];\nconst unreadable = [];\nfor (const e of expected) {\n  const r = items.find((i) => i.role === 'resume' && i.file_name === e.file_name);\n  const text = r ? String(r.text || '').trim() : '';\n  if (text.length < 100) {\n    unreadable.push({ file_name: e.file_name, reason: 'No readable text (empty, scanned or image-only, or unsupported file)' });\n  } else {\n    resumes.push({ file_name: e.file_name, candidate_label: 'Candidate ' + (expected.indexOf(e) + 1), candidate_name: nameOf(text, e.file_name), resume_text: blind(redact(text)).slice(0, 15000) });\n  }\n}\nif (!resumes.length) {\n  throw new Error('None of the uploaded resumes contained readable text. Scanned or image-only files are not supported. Files: ' + unreadable.map((u) => u.file_name).join(', '));\n}\nconst job_reference = String($('Resume Screening Form').first().json.job_reference || '').trim();\nreturn [{ json: { jd_text: String(jd.text).slice(0, 15000), job_reference, resumes, unreadable } }];"
+      }
+    },
+    {
+      "id": "4639d6b2-df88-45a0-acad-41ad648cb99f",
+      "name": "Extract Requirements",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        1568,
+        112
+      ],
+      "parameters": {
+        "promptType": "define",
+        "text": "=Job Description:\n{{ $json.jd_text }}",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": [
+            {
+              "type": "SystemMessagePromptTemplate",
+              "message": "You read a document that is supposed to be a job description. First decide whether it really is a job description or job posting, not a resume, CV, cover letter or other document. Set is_job_description, and if false explain why in not_job_description_reason. Copy the job title exactly as written into role_title, and the requisition or job ID exactly as written (for example Req #DEMO-0001 gives DEMO-0001) into requisition_id. Leave either empty if the document does not state it; never invent one. Then list every distinct requirement stated in the job description, 6 to 20 items, using only this document. Keep the required versus preferred classification the job description uses. Keep alternatives exactly as written: if it says AWS or GCP, the requirement must say AWS or GCP. For each item, copy source_quote word for word from the job description: a short continuous phrase, no paraphrasing. Set assessable to false for items a resume cannot show, such as willingness to travel or relocate, work hours or start date. Set min_years to the minimum years of experience the item states (4+ years gives 4), otherwise 0; if the item states two thresholds use the larger and keep both in the text. Do not include requirements about protected attributes such as age, gender, nationality, ethnicity, religion, marital status or disability."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "1c244f0c-29c2-4583-8ff8-76b038ff7a76",
+      "name": "Claude Requirements Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.6,
+      "position": [
+        1552,
+        336
+      ],
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "claude-sonnet-5-5"
+        },
+        "options": {
+          "maxTokensToSample": 8192
+        }
+      }
+    },
+    {
+      "id": "1945cfd9-9cb9-4fa1-a59e-4ceec6c0f8ca",
+      "name": "Requirements Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        1712,
+        336
+      ],
+      "parameters": {
+        "schemaType": "fromJson",
+        "jsonSchemaExample": "{\"is_job_description\":true,\"not_job_description_reason\":\"Empty if it is a job description, otherwise why not\",\"role_title\":\"Job title exactly as written, empty if none\",\"requisition_id\":\"Requisition or job ID exactly as written, empty if none\",\"requirements\":[{\"text\":\"One concise requirement\",\"type\":\"required | preferred\",\"source_quote\":\"Exact words copied from the job description that state this requirement\",\"assessable\":true,\"min_years\":0}]}"
+      }
+    },
+    {
+      "id": "3b2c2c92-797f-419c-9d3f-ccf0bea9ff1f",
+      "name": "Fan Out Resumes",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1920,
+        112
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const NL = String.fromCharCode(10);\nconst req = $input.first().json.output || {};\nconst prep = $('Prepare Inputs').first().json;\nif (req.is_job_description === false) { throw new Error('The uploaded job description does not look like a job description' + (req.not_job_description_reason ? ' (' + req.not_job_description_reason + ')' : '') + '. Please upload the job posting in the Job Description File field.'); }\nconst roleTitle = String(req.role_title || '').trim();\nif (!roleTitle || /^not (stated|provided)/i.test(roleTitle)) { throw new Error('No job title could be found in the job description. Please upload a job description that states the job title.'); }\nconst norm = (t) => String(t || '').toLowerCase().replace(/[^a-z0-9+#]+/g, ' ').trim();\nconst jdNorm = norm(prep.jd_text);\nconst all = req.requirements || [];\nconst traced = all.filter((r) => { const q = norm(r.source_quote); return q.length >= 3 && jdNorm.indexOf(q) !== -1; });\nconst discarded = all.filter((r) => traced.indexOf(r) === -1).map((r) => r.text);\nconst not_assessable = traced.filter((r) => r.assessable === false).map((r) => ({ text: r.text, source_quote: r.source_quote }));\nconst requirements = traced.filter((r) => r.assessable !== false).map((r, i) => ({\n  id: 'R' + (i + 1),\n  text: r.text,\n  type: String(r.type || 'required').toLowerCase().indexOf('pref') === 0 ? 'preferred' : 'required',\n  source_quote: r.source_quote,\n  min_years: Number(r.min_years) || 0\n}));\nif (requirements.length < 3) { throw new Error('Too few requirements could be traced to the job description text (' + requirements.length + ' of ' + all.length + '). Please check the job description file.'); }\nconst rawReq = String(req.requisition_id || '').trim();\nconst requisition_id = rawReq && jdNorm.indexOf(norm(rawReq)) !== -1 ? rawReq : 'Not provided in job description';\nconst requirements_text = requirements.map((r) => r.id + ' [' + r.type + '] ' + r.text + ' (job description says: \"' + r.source_quote + '\")').join(NL);\nreturn prep.resumes.map((r) => ({ json: { file_name: r.file_name, candidate_label: r.candidate_label, candidate_name: r.candidate_name, job_reference: prep.job_reference, requisition_id, resume_text: r.resume_text, role_title: roleTitle, requirements, requirements_text, not_assessable, rubric_total: all.length, rubric_discarded: discarded } }));"
+      }
+    },
+    {
+      "id": "ba618053-ea2b-44ae-ac76-feee8d1227fc",
+      "name": "Score Candidate",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        2144,
+        112
+      ],
+      "parameters": {
+        "promptType": "define",
+        "text": "=Requirements:\n{{ $json.requirements_text }}\n\nResume (contact details removed):\n{{ $json.resume_text }}",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": [
+            {
+              "type": "SystemMessagePromptTemplate",
+              "message": "You are a senior talent advisor assessing one resume against a list of job requirements. Return exactly one assessment for every requirement id. Status: met = clearly demonstrated in the resume; partial = some related or weaker evidence; missing = no evidence. When a requirement lists alternatives joined by or (for example AWS or GCP), evidence for any one alternative fully satisfies that part. For experience-length requirements, work out the years from the dates in the resume and state them in the evidence. Use only facts in the resume text; never invent experience. Evidence must be short and quote or closely paraphrase the resume, keeping its own verbs and scope: do not upgrade verbs (ran is not led, helped is not owned) and do not add qualifiers the resume does not state. Give a practical suggestion (course, certification, project or type of experience) for partial or missing items, and an empty string for met items. Judge only skills, experience and qualifications. Ignore and never mention protected attributes such as age, gender, nationality, ethnicity, religion, marital status, disability or photos. Names and addresses were removed from the resume on purpose for blind screening; refer to the person only as the candidate."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "52ee8dd3-a07b-4f77-ada4-0445cc35ce55",
+      "name": "Scoring Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.6,
+      "position": [
+        2160,
+        336
+      ],
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "claude-sonnet-5-5"
+        },
+        "options": {
+          "maxTokensToSample": 8192
+        }
+      }
+    },
+    {
+      "id": "48fd442c-5e49-41eb-b17c-4a5b0310b07b",
+      "name": "Screening Output Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        2288,
+        336
+      ],
+      "parameters": {
+        "schemaType": "fromJson",
+        "jsonSchemaExample": "{\"summary\":\"Two to three sentence overall fit summary\",\"assessments\":[{\"id\":\"R1\",\"status\":\"met | partial | missing\",\"evidence\":\"Short resume evidence or what is absent\",\"suggestion\":\"Practical way to close the gap, empty if met\"}],\"recommendation\":\"One or two sentence recommended next step\"}"
+      }
+    },
+    {
+      "id": "f6a53274-e6be-48b2-8dc8-4a5ec81ecf8b",
+      "name": "Compute Scores",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2496,
+        112
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const fan = $('Fan Out Resumes').all();\nconst when = new Date().toISOString();\nconst rows = $input.all().map((it, idx) => {\n  const o = it.json.output || {};\n  const src = fan[idx].json;\n  const byId = {};\n  (o.assessments || []).forEach((a) => { byId[a.id] = a; });\n  let got = 0;\n  let total = 0;\n  const reqs = src.requirements.map((r) => {\n    const a = byId[r.id] || {};\n    let status = String(a.status || 'missing').toLowerCase();\n    if (status !== 'met' && status !== 'partial') { status = 'missing'; }\n    const w = r.type === 'required' ? 2 : 1;\n    total += w;\n    got += w * (status === 'met' ? 1 : status === 'partial' ? 0.5 : 0);\n    return { id: r.id, text: r.text, type: r.type, source_quote: r.source_quote || '', min_years: r.min_years || 0, status, evidence: a.evidence || '', suggestion: a.suggestion || '' };\n  });\n  const pct = Math.round((got / total) * 100);\n  const rating = pct >= 80 ? 'Strong' : pct >= 60 ? 'Good' : pct >= 40 ? 'Partial' : 'Limited';\n  const shortlisted = pct >= 70;\n  const jobRef = src.job_reference || '';\n  const below_minimum = reqs.filter((q) => q.min_years > 0 && q.status !== 'met').map((q) => q.text);\n  const result = { candidate_name: src.candidate_name || src.candidate_label, job_reference: jobRef, requisition_id: src.requisition_id, below_minimum, not_assessable: src.not_assessable || [], rubric_discarded: src.rubric_discarded || [], shortlisted, file_name: src.file_name, role_title: src.role_title, match_percent: pct, rating, summary: o.summary || '', recommendation: o.recommendation || '', requirements: reqs };\n  return { json: { screened_at: when, role_title: src.role_title, job_reference: jobRef, jd_requisition_id: src.requisition_id, shortlisted, candidate_name: result.candidate_name, file_name: src.file_name, match_percent: pct, rating, result_json: JSON.stringify(result), result } };\n});\nrows.sort((a, b) => b.json.match_percent - a.json.match_percent);\nconst f0 = fan[0].json;\nconst reasons = [];\nif (rows.some((r) => r.json.match_percent === 100)) { reasons.push('A candidate scored 100%, which can mean the requirements were built from a resume instead of the job description.'); }\nconst dropped = (f0.rubric_discarded || []).length;\nif (f0.rubric_total && dropped / f0.rubric_total > 0.25) { reasons.push(dropped + ' of ' + f0.rubric_total + ' AI-extracted requirements could not be found in the job description text and were dropped.'); }\nrows.forEach((r) => { r.json.result.review_reasons = reasons; r.json.review_reasons = reasons; r.json.result_json = JSON.stringify(r.json.result); });\nreturn rows;"
+      }
+    },
+    {
+      "id": "065cc3bf-1ba7-4245-bd19-78fc55ff7461",
+      "name": "Save Records",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        2720,
+        112
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_YOUR_DATA_TABLE_ID"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "screened_at": "={{ $json.screened_at }}",
+            "role_title": "={{ $json.role_title }}",
+            "job_reference": "={{ $json.job_reference }}",
+            "jd_requisition_id": "={{ $json.jd_requisition_id }}",
+            "shortlisted": "={{ $json.shortlisted }}",
+            "candidate_name": "={{ $json.candidate_name }}",
+            "file_name": "={{ $json.file_name }}",
+            "match_percent": "={{ $json.match_percent }}",
+            "rating": "={{ $json.rating }}",
+            "result_json": "={{ $json.result_json }}"
+          },
+          "schema": [
+            {
+              "id": "screened_at",
+              "displayName": "screened_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "job_reference",
+              "displayName": "job_reference",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "jd_requisition_id",
+              "displayName": "jd_requisition_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "shortlisted",
+              "displayName": "shortlisted",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "role_title",
+              "displayName": "role_title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "candidate_name",
+              "displayName": "candidate_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "file_name",
+              "displayName": "file_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "match_percent",
+              "displayName": "match_percent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "rating",
+              "displayName": "rating",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "result_json",
+              "displayName": "result_json",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "949d22ad-09c8-4b41-8cde-5bef8a4943be",
+      "name": "Build Report",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2944,
+        112
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const rows = $('Compute Scores').all().map((i) => i.json);\nconst prep = $('Prepare Inputs').first().json;\nconst esc = (t) => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst sc = { met: '#1b7f4b', partial: '#b7791f', missing: '#b03a2e' };\nconst rc = { Strong: '#1b7f4b', Good: '#2f7d9a', Partial: '#b7791f', Limited: '#b03a2e' };\nconst role = rows[0] ? rows[0].role_title : '';\nconst jobRef = rows[0] && rows[0].job_reference ? rows[0].job_reference : 'None entered';\nconst reqId = rows[0] ? rows[0].result.requisition_id : '';\nconst reasons = rows[0] ? rows[0].result.review_reasons || [] : [];\nconst notAssess = rows[0] ? rows[0].result.not_assessable || [] : [];\nconst shortlistCount = rows.filter((r) => r.shortlisted).length;\nconst today = new Date().toLocaleString('en-US', { timeZone: 'America/New_York', year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' ET';\nconst count = (r, s) => r.result.requirements.filter((q) => q.status === s).length;\nconst pill = (txt, color) => '<span class=\"pill\" style=\"background:' + color + '\">' + esc(txt) + '</span>';\nconst rank = rows.map((r, i) => '<tr><td>' + (i + 1) + '</td><td><b>' + esc(r.candidate_name) + '</b><br><span class=\"fn\">' + esc(r.file_name) + '</span>' + (r.result.below_minimum && r.result.below_minimum.length ? '<br><span class=\"warn\">Below stated minimum</span>' : '') + '</td><td><b>' + r.match_percent + '%</b></td><td>' + pill(r.rating, rc[r.rating]) + '</td><td>' + (r.shortlisted ? pill('Shortlist', '#1b7f4b') : '-') + '</td><td>' + count(r, 'met') + ' / ' + count(r, 'partial') + ' / ' + count(r, 'missing') + '</td></tr>').join('');\nconst cands = rows.map((r, i) => {\n  const res = r.result;\n  const trs = res.requirements.map((q) => '<tr><td><b>' + esc(q.text) + '</b><br><span class=\"fn\">' + esc(q.type) + (q.source_quote ? ' - job description: &quot;' + esc(q.source_quote) + '&quot;' : '') + '</span></td><td>' + pill(q.status, sc[q.status]) + '</td><td>' + esc(q.evidence) + '</td><td>' + esc(q.suggestion) + '</td></tr>').join('');\n  return '<div class=\"cand\"><h2>' + (i + 1) + '. ' + esc(r.candidate_name) + ' (' + esc(r.file_name) + ') - ' + r.match_percent + '% (' + esc(r.rating) + ')</h2>' + (res.below_minimum && res.below_minimum.length ? '<div class=\"banner\"><b>Below stated minimum:</b> ' + res.below_minimum.map((t) => esc(String(t).replace(/[.]+$/, ''))).join('; ') + '. The score is unchanged; the hiring team decides.</div>' : '') + '<div class=\"sum\">' + esc(res.summary) + '</div><table><tr><th>Requirement</th><th>Status</th><th>Evidence</th><th>Suggestion</th></tr>' + trs + '</table><div class=\"rec\"><b>Recommendation:</b> ' + esc(res.recommendation) + '</div></div>';\n}).join('');\nconst banner = reasons.length ? '<div class=\"banner\"><b>Possible rubric problem - manual review required.</b> ' + reasons.map(esc).join(' ') + '</div>' : '';\nconst naHtml = notAssess.length ? '<h2>Not assessable from resume (not scored)</h2><ul>' + notAssess.map((n) => '<li>' + esc(n.text) + '</li>').join('') + '</ul>' : '';\nconst unread = prep.unreadable.length ? '<h2>Files not screened</h2><ul>' + prep.unreadable.map((u) => '<li><b>' + esc(u.file_name) + '</b>: ' + esc(u.reason) + '</li>').join('') + '</ul>' : '';\nconst css = 'body{margin:0;background:#eef1f5;font-family:Segoe UI,Helvetica,Arial,sans-serif;color:#1f2933}.wrap{max-width:960px;margin:24px auto;background:#fff;box-shadow:0 2px 12px rgba(0,0,0,.08)}.hd{background:#12263f;color:#fff;padding:26px 36px}.hd small{letter-spacing:2px;text-transform:uppercase;opacity:.7}.hd h1{margin:6px 0 4px;font-size:26px}.hd p{margin:0;opacity:.85}.body{padding:24px 36px}h2{font-size:15px;color:#12263f;border-bottom:2px solid #12263f;padding-bottom:6px;margin:26px 0 12px}table{width:100%;border-collapse:collapse;font-size:13px;line-height:1.45}th{background:#12263f;color:#fff;text-align:left;padding:7px 9px}td{border-bottom:1px solid #dde3ea;padding:9px;vertical-align:top}.pill{display:inline-block;color:#fff;font-size:11px;font-weight:700;padding:2px 9px;border-radius:3px;text-transform:uppercase}.fn{color:#7b8794;font-size:11px}.sum{background:#f5f7fa;border-left:4px solid #12263f;padding:12px 16px;margin-bottom:12px;line-height:1.5}.rec{background:#12263f;color:#fff;padding:12px 16px;border-radius:4px;margin-top:12px;line-height:1.5}.cand{page-break-before:always}.ft{font-size:11px;color:#7b8794;margin-top:24px}.warn{color:#b03a2e;font-size:11px;font-weight:700}.banner{background:#fdf2e9;border-left:4px solid #b03a2e;padding:12px 16px;margin:12px 0;line-height:1.5}.btns{max-width:960px;margin:16px auto 0}.btn{margin-right:8px;padding:8px 16px;background:#12263f;color:#fff;border:0;border-radius:4px;cursor:pointer}@media print{body{background:#fff}.wrap{box-shadow:none;margin:0}.btns{display:none}}';\nconst html = '<div class=\"btns\"><button class=\"btn\" onclick=\"window.print()\">Print / Save as PDF</button></div><div id=\"rpt\"><style>' + css + '</style><div class=\"wrap\"><div class=\"hd\"><small>Candidate Screening Report</small><h1>' + esc(role) + '</h1><p>' + rows.length + ' candidate(s) screened ' + today + ', ranked by match. Requisition ID (job description): ' + esc(reqId) + '. Your job reference: ' + esc(jobRef) + '. Shortlisted (70%+): ' + shortlistCount + '</p></div><div class=\"body\">' + banner + '<h2>Ranking</h2><table><tr><th>#</th><th>Candidate</th><th>Match</th><th>Rating</th><th>Shortlist (70%+)</th><th>Met / Partial / Missing</th></tr>' + rank + '</table>' + naHtml + unread + cands + '<div class=\"ft\">AI-assisted assessment of text content only. Names, initials, locations and contact details were removed before AI analysis (best-effort blind screening); candidate names are added back only for this report. Protected attributes are ignored. Requirements come only from the job description; each cites the job description wording it was taken from. Match % = weighted score (required x2, preferred x1; met 100%, partial 50%, missing 0%). Below stated minimum flags do not change the score. Review before making decisions.</div></div></div></div>';\nreturn [{ json: { report_html: html } }];"
+      }
+    },
+    {
+      "id": "05cc1620-9dcc-40db-b09d-09ea79d4b754",
+      "name": "Show Results",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.6,
+      "position": [
+        3168,
+        112
+      ],
+      "parameters": {
+        "operation": "completion",
+        "respondWith": "showText",
+        "responseText": "={{ $json.report_html }}"
+      }
+    }
+  ],
+  "connections": {
+    "Resume Screening Form": {
+      "main": [
+        [
+          {
+            "node": "Normalize Files",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Files": {
+      "main": [
+        [
+          {
+            "node": "Route by File Type",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route by File Type": {
+      "main": [
+        [
+          {
+            "node": "Extract PDF Text",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Unzip Word File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract PDF Text": {
+      "main": [
+        [
+          {
+            "node": "Set PDF Text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set PDF Text": {
+      "main": [
+        [
+          {
+            "node": "Collect Extracted Texts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Unzip Word File": {
+      "main": [
+        [
+          {
+            "node": "Extract Word Text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Word Text": {
+      "main": [
+        [
+          {
+            "node": "Collect Extracted Texts",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Collect Extracted Texts": {
+      "main": [
+        [
+          {
+            "node": "Prepare Inputs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Inputs": {
+      "main": [
+        [
+          {
+            "node": "Extract Requirements",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Requirements": {
+      "main": [
+        [
+          {
+            "node": "Fan Out Resumes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claude Requirements Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Extract Requirements",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Requirements Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Extract Requirements",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fan Out Resumes": {
+      "main": [
+        [
+          {
+            "node": "Score Candidate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Score Candidate": {
+      "main": [
+        [
+          {
+            "node": "Compute Scores",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Scoring Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Score Candidate",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Screening Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Score Candidate",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compute Scores": {
+      "main": [
+        [
+          {
+            "node": "Save Records",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Records": {
+      "main": [
+        [
+          {
+            "node": "Build Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Report": {
+      "main": [
+        [
+          {
+            "node": "Show Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  }
+}
