@@ -1,0 +1,787 @@
+{
+  "name": "Resume Screening Demo",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "resume-screening-demo",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "1a7c5d46-ea37-47af-a429-493c88d1baf6",
+      "name": "Demo Request",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.3,
+      "position": [
+        0,
+        528
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_DEMO_RUN_LOG_TABLE_ID"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "run_date",
+              "keyValue": "={{ $now.setZone('America/New_York').toFormat('yyyy-LL-dd') }}"
+            }
+          ]
+        },
+        "returnAll": true
+      },
+      "id": "0908e5ea-3c74-4e68-864c-9a598ec53099",
+      "name": "Get Runs Today",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        272,
+        640
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Only these fictional samples can be screened. Visitors never send their own text.\nconst DAILY_LIMIT = 5;\nconst JOBS = ['job-description', 'job-description-image-only'];\nconst RESUMES = ['maren-oakfield', 'tobin-ashgrove', 'isolde-penwarrow'];\nconst runsToday = $input.all().filter((i) => i.json.run_id).length;\nconst body = $('Demo Request').first().json.body || {};\nconst jobId = body.job_id;\nconst asked = Array.isArray(body.resume_ids) ? body.resume_ids : [];\nconst resumeIds = RESUMES.filter((id) => asked.includes(id));\nconst reject = (http_status, status, message) => [{ json: { accepted: false, http_status, response: { status, message, runs_left_today: Math.max(0, DAILY_LIMIT - runsToday) } } }];\nif (!JOBS.includes(jobId) || !resumeIds.length || asked.some((id) => !RESUMES.includes(id))) {\n  return reject(400, 'invalid', 'Choose a sample job description and at least one sample resume.');\n}\nif (runsToday >= DAILY_LIMIT) {\n  return reject(429, 'limit_reached', 'The demo has reached its limit for today.');\n}\nreturn [{ json: { accepted: true, job_id: jobId, resume_ids: resumeIds, run_id: String($execution.id), started_ms: Date.now(), runs_left_today: DAILY_LIMIT - runsToday - 1 } }];"
+      },
+      "id": "07f4d586-e24f-43eb-8c06-67e1ecbe127c",
+      "name": "Check Request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        496,
+        640
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.accepted }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "0a1307d2-6e93-47df-9608-245f93e87369",
+      "name": "Is Request Accepted",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        752,
+        528
+      ]
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_DEMO_RUN_LOG_TABLE_ID"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "run_id": "={{ $json.run_id }}",
+            "run_date": "={{ $now.setZone('America/New_York').toFormat('yyyy-LL-dd') }}",
+            "started_at": "={{ $now.setZone('America/New_York').toFormat('yyyy-LL-dd HH:mm:ss ZZZZ') }}",
+            "status": "started",
+            "job_id": "={{ $json.job_id }}",
+            "candidates": "={{ $json.resume_ids.length }}",
+            "seconds": 0,
+            "failed_step": "",
+            "error_message": ""
+          },
+          "schema": [
+            {
+              "id": "run_id",
+              "displayName": "run_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "run_date",
+              "displayName": "run_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "started_at",
+              "displayName": "started_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "job_id",
+              "displayName": "job_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "candidates",
+              "displayName": "candidates",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "seconds",
+              "displayName": "seconds",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "failed_step",
+              "displayName": "failed_step",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "error_message",
+              "displayName": "error_message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "03ab0fad-5a49-4e17-a2f4-a97d61357e46",
+      "name": "Log Run Started",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1024,
+        544
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Text of the fictional sample files in the public repository\nconst NL = String.fromCharCode(10);\nconst note = 'Fictional sample created for a software demo.';\nconst jobs = {\n  'job-description': ['AI Program Manager', 'Harrowgate Freight Demo Co. (fictional company)', 'Requisition ID: DEMO-0001', 'Remote, United States', 'About the role', 'You will run a portfolio of AI workflow projects from intake to launch, working with operations, engineering and compliance teams.', 'Required qualifications', '- 5+ years of program or project management experience', '- Experience delivering workflow automation projects using tools such as n8n, Zapier or Make', '- Working knowledge of Python or JavaScript', '- Experience managing projects in Jira or a similar tool', '- Experience reporting status and risk to senior stakeholders', '- Experience defining human review steps for AI-assisted processes', 'Preferred qualifications', '- PMP certification or equivalent', '- Experience with LLM APIs such as Claude or OpenAI', '- Experience in logistics or transportation', 'Other requirements', '- Willingness to travel up to 10% of the time', note],\n  'job-description-image-only': []\n};\nconst resumes = {\n  'maren-oakfield': { file: 'resume-maren-oakfield.pdf', lines: ['Maren Oakfield', 'maren@example.com | (919) 555-0101', '100 Example Street, Raleigh, NC', 'Profile', 'Program manager focused on workflow automation and responsible AI delivery.', 'Experience', 'Senior Program Manager, Larkmoor Parcel Demo Ltd. (fictional), Jan 2021 to Present', '- Led a portfolio of nine automation projects built in n8n for a parcel logistics team', '- Defined human approval steps for AI-drafted customer replies before release', '- Built Python scripts that call the Claude API to classify support tickets', '- Presented monthly status and risk reports to the executive team', 'Project Manager, Tidewell Systems Demo Inc. (fictional), Mar 2017 to Dec 2020', '- Managed software delivery in Jira for three product teams', 'Training', '- Completed a project risk management course', note] },\n  'tobin-ashgrove': { file: 'resume-tobin-ashgrove.docx', lines: ['Tobin Ashgrove', 'tobin@example.com | (919) 555-0102', '200 Example Street, Raleigh, NC', 'Profile', 'Project manager with recent hands-on automation work.', 'Experience', 'Project Manager, Quillhaven Health Demo Group (fictional), Jun 2022 to Present', 'Managed clinic system rollouts and tracked work in Jira', 'Set up Zapier automations for meeting notes and intake forms', 'Prepared weekly status summaries for department managers', 'Project Coordinator, Quillhaven Health Demo Group (fictional), Feb 2020 to May 2022', 'Coordinated schedules and vendor contacts for software upgrades', 'Skills', 'Beginner Python course completed', 'Uses ChatGPT for drafting documents', note] },\n  'isolde-penwarrow': { file: 'resume-isolde-penwarrow.pdf', lines: ['Isolde Penwarrow', 'isolde@example.com | (919) 555-0103', '300 Example Street, Raleigh, NC', 'Profile', 'Customer service lead moving toward project work.', 'Experience', 'Customer Service Lead, Brindlecove Outfitters Demo Store (fictional), Apr 2021 to Present', '- Supervised a team of eight service representatives', '- Rewrote the returns process guide and trained new staff', 'Service Representative, Brindlecove Outfitters Demo Store (fictional), Jul 2018 to Mar 2021', '- Answered customer questions by phone and email', 'Skills', '- Spreadsheets, scheduling and conflict resolution', note] }\n};\nconst request = $('Check Request').first().json;\nreturn [\n  { json: { role: 'job_description', file_name: request.job_id + '.pdf', text: jobs[request.job_id].join(NL) } },\n  ...request.resume_ids.map((id) => ({ json: { role: 'resume', file_name: resumes[id].file, text: resumes[id].lines.join(NL) } }))\n];"
+      },
+      "id": "ba081bc9-c4b3-4da8-8648-cddebc6eb323",
+      "name": "Load Samples",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1248,
+        544
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all().map((i) => i.json);\nconst jd = items.find((i) => i.role === 'job_description');\nconst expected = $('Load Samples').all().map((i) => i.json).filter((i) => i.role === 'resume');\nconst redact = (t) => String(t || '')\n  .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+[.][A-Za-z]{2,}/g, '[email removed]')\n  .replace(/(https?:[/][/])?(www[.])?(linkedin|github)[.]com[^ ]*/gi, '[link removed]')\n  .replace(/[+(]?[0-9][0-9 ()._-]{8,}[0-9]/g, (m) => (m.replace(/[^0-9]/g, '').length >= 10 ? '[phone removed]' : m));\nconst addr = /[0-9]{1,6} [A-Za-z0-9 .]{2,40} (Street|St|Avenue|Ave|Road|Rd|Boulevard|Blvd|Lane|Ln|Drive|Dr|Court|Ct|Way|Place|Pl)(?![A-Za-z])[.]?/gi;\nconst titleWords = /engineer|developer|manager|analyst|resume|curriculum|cv|scientist|designer|consultant|summary|profile/i;\nconst states = 'AL|AK|AZ|AR|CA|CO|CT|DE|DC|FL|GA|HI|ID|IL|IN|IA|KS|KY|LA|ME|MD|MA|MI|MN|MS|MO|MT|NE|NV|NH|NJ|NM|NY|NC|ND|OH|OK|OR|PA|RI|SC|SD|TN|TX|UT|VT|VA|WA|WV|WI|WY';\nconst cityState = new RegExp('(^|[^A-Za-z])[A-Z][A-Za-z.]+( [A-Z][A-Za-z.]+){0,2}, (' + states + ')(?![A-Za-z])', 'g');\nconst blind = (t) => {\n  const firstLine = t.split(String.fromCharCode(10)).find((l) => l.trim().length > 0) || '';\n  let out = t;\n  if (firstLine.length <= 60 && !titleWords.test(firstLine)) {\n    out = out.replace(firstLine, firstLine.split(' ').map((w) => (/^[A-Za-z][.]?$/.test(w) ? '[name removed]' : w)).join(' '));\n    firstLine.split(' ').map((w) => w.replace(/[^A-Za-z]/g, '')).filter((w) => w.length >= 2).forEach((tok) => {\n      out = out.replace(new RegExp('(^|[^A-Za-z])' + tok + '(?![A-Za-z])', 'gi'), '$1[name removed]');\n    });\n  }\n  return out.replace(addr, '[address removed]').replace(cityState, '$1[location removed]');\n};\nconst nameOf = (t, fileName) => {\n  const firstLine = (t.split(String.fromCharCode(10)).find((l) => l.trim().length > 0) || '').split(/[|,]/)[0].trim();\n  const words = firstLine.split(/ +/).filter(Boolean);\n  if (firstLine.length <= 60 && words.length >= 2 && words.length <= 5 && !titleWords.test(firstLine) && !/[0-9@]/.test(firstLine)) { return firstLine; }\n  return String(fileName || '').replace(/[.][A-Za-z0-9]+$/, '');\n};\nif (!jd || String(jd.text || '').trim().length < 100) {\n  throw new Error('The job description has no readable text. If it is a scanned or image-only file, upload a text-based PDF or Word file.');\n}\nconst normText = (t) => String(t || '').replace(/[^A-Za-z0-9]+/g, ' ').trim().toLowerCase();\nconst jdNorm = normText(jd.text);\nconst sameAsResume = items.find((i) => i.role === 'resume' && normText(i.text) === jdNorm);\nif (sameAsResume) { throw new Error('The job description file has the same text as the resume ' + sameAsResume.file_name + '. Please upload the job posting itself in the Job Description File field.'); }\nconst resumes = [];\nconst unreadable = [];\nfor (const e of expected) {\n  const r = items.find((i) => i.role === 'resume' && i.file_name === e.file_name);\n  const text = r ? String(r.text || '').trim() : '';\n  if (text.length < 100) {\n    unreadable.push({ file_name: e.file_name, reason: 'No readable text (empty, scanned or image-only, or unsupported file)' });\n  } else {\n    resumes.push({ file_name: e.file_name, candidate_label: 'Candidate ' + (expected.indexOf(e) + 1), candidate_name: nameOf(text, e.file_name), resume_text: blind(redact(text)).slice(0, 15000) });\n  }\n}\nif (!resumes.length) {\n  throw new Error('None of the uploaded resumes contained readable text. Scanned or image-only files are not supported. Files: ' + unreadable.map((u) => u.file_name).join(', '));\n}\nconst job_reference = '';\nreturn [{ json: { jd_text: String(jd.text).slice(0, 15000), job_reference, resumes, unreadable } }];"
+      },
+      "id": "1d5976ec-c47c-4f72-b3a4-57eb7d370167",
+      "name": "Prepare Inputs",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1504,
+        432
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json.response) }}",
+        "options": {
+          "responseCode": "={{ $json.http_status }}"
+        }
+      },
+      "id": "a082aa74-2133-4369-9703-b71de778f2a2",
+      "name": "Respond Rejected",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1136,
+        624
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const request = $('Check Request').first().json;\nconst input = $input.first().json;\nconst raw = typeof input.error === 'string' ? input.error : (input.error && input.error.message) || input.message || 'Unknown error';\nconst error_message = String(raw).replace(/ *[[]line [0-9]+.*$/, '').slice(0, 300);\nconst failed_step = $prevNode.name;\nconst seconds = Math.round((Date.now() - request.started_ms) / 1000);\nconst badInput = failed_step === 'Prepare Inputs';\n// Visitors see input errors as written. Other errors stay in the log, because they can contain account details.\nconst message = badInput ? error_message : 'The AI step could not finish. Please try again in a minute.';\nreturn [{ json: { http_status: badInput ? 422 : 502, run_id: request.run_id, status: 'failed', seconds, failed_step, error_message, response: { status: 'failed', run_id: request.run_id, seconds, runs_left_today: request.runs_left_today, failed_step, message } } }];"
+      },
+      "id": "15092aa2-3f65-44f0-ba33-19299c4dc42a",
+      "name": "Handle Failure",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2880,
+        528
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Job Description:\n{{ $json.jd_text }}",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": [
+            {
+              "message": "You read a document that is supposed to be a job description. First decide whether it really is a job description or job posting, not a resume, CV, cover letter or other document. Set is_job_description, and if false explain why in not_job_description_reason. Copy the job title exactly as written into role_title, and the requisition or job ID exactly as written (for example Req #DEMO-0001 gives DEMO-0001) into requisition_id. Leave either empty if the document does not state it; never invent one. Then list every distinct requirement stated in the job description, 6 to 20 items, using only this document. Keep the required versus preferred classification the job description uses. Keep alternatives exactly as written: if it says AWS or GCP, the requirement must say AWS or GCP. For each item, copy source_quote word for word from the job description: a short continuous phrase, no paraphrasing. Set assessable to false for items a resume cannot show, such as willingness to travel or relocate, work hours or start date. Set min_years to the minimum years of experience the item states (4+ years gives 4), otherwise 0; if the item states two thresholds use the larger and keep both in the text. Do not include requirements about protected attributes such as age, gender, nationality, ethnicity, religion, marital status or disability."
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "id": "fe8d915b-b6f1-4b2a-a65b-1c81f7786647",
+      "name": "Extract Requirements",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        1728,
+        304
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "claude-sonnet-5-5"
+        },
+        "options": {
+          "maxTokensToSample": 8192
+        }
+      },
+      "id": "f7d97fca-02b1-4300-ae6f-76108ebf569b",
+      "name": "Demo Requirements Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.6,
+      "position": [
+        1744,
+        528
+      ]
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\"is_job_description\":true,\"not_job_description_reason\":\"Empty if it is a job description, otherwise why not\",\"role_title\":\"Job title exactly as written, empty if none\",\"requisition_id\":\"Requisition or job ID exactly as written, empty if none\",\"requirements\":[{\"text\":\"One concise requirement\",\"type\":\"required | preferred\",\"source_quote\":\"Exact words copied from the job description that state this requirement\",\"assessable\":true,\"min_years\":0}]}"
+      },
+      "id": "4bb607c8-4cd6-406b-a7f3-81431c290796",
+      "name": "Requirements Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        1872,
+        528
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const NL = String.fromCharCode(10);\nconst req = $input.first().json.output || {};\nconst prep = $('Prepare Inputs').first().json;\nif (req.is_job_description === false) { throw new Error('The uploaded job description does not look like a job description' + (req.not_job_description_reason ? ' (' + req.not_job_description_reason + ')' : '') + '. Please upload the job posting in the Job Description File field.'); }\nconst roleTitle = String(req.role_title || '').trim();\nif (!roleTitle || /^not (stated|provided)/i.test(roleTitle)) { throw new Error('No job title could be found in the job description. Please upload a job description that states the job title.'); }\nconst norm = (t) => String(t || '').toLowerCase().replace(/[^a-z0-9+#]+/g, ' ').trim();\nconst jdNorm = norm(prep.jd_text);\nconst all = req.requirements || [];\nconst traced = all.filter((r) => { const q = norm(r.source_quote); return q.length >= 3 && jdNorm.indexOf(q) !== -1; });\nconst discarded = all.filter((r) => traced.indexOf(r) === -1).map((r) => r.text);\nconst not_assessable = traced.filter((r) => r.assessable === false).map((r) => ({ text: r.text, source_quote: r.source_quote }));\nconst requirements = traced.filter((r) => r.assessable !== false).map((r, i) => ({\n  id: 'R' + (i + 1),\n  text: r.text,\n  type: String(r.type || 'required').toLowerCase().indexOf('pref') === 0 ? 'preferred' : 'required',\n  source_quote: r.source_quote,\n  min_years: Number(r.min_years) || 0\n}));\nif (requirements.length < 3) { throw new Error('Too few requirements could be traced to the job description text (' + requirements.length + ' of ' + all.length + '). Please check the job description file.'); }\nconst rawReq = String(req.requisition_id || '').trim();\nconst requisition_id = rawReq && jdNorm.indexOf(norm(rawReq)) !== -1 ? rawReq : 'Not provided in job description';\nconst requirements_text = requirements.map((r) => r.id + ' [' + r.type + '] ' + r.text + ' (job description says: \"' + r.source_quote + '\")').join(NL);\nreturn prep.resumes.map((r) => ({ json: { file_name: r.file_name, candidate_label: r.candidate_label, candidate_name: r.candidate_name, job_reference: prep.job_reference, requisition_id, resume_text: r.resume_text, role_title: roleTitle, requirements, requirements_text, not_assessable, rubric_total: all.length, rubric_discarded: discarded } }));"
+      },
+      "id": "e1dbd428-1360-4194-b9a3-b9210a35c0cb",
+      "name": "Fan Out Resumes",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2080,
+        224
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Today's date: {{ $now.setZone('America/New_York').toFormat('yyyy-LL-dd') }}. Treat Present or Current in the resume as this date when working out years of experience.\n\nRequirements:\n{{ $json.requirements_text }}\n\nResume (contact details removed):\n{{ $json.resume_text }}",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": [
+            {
+              "message": "You are a senior talent advisor assessing one resume against a list of job requirements. Return exactly one assessment for every requirement id. Status: met = clearly demonstrated in the resume; partial = some related or weaker evidence; missing = no evidence. When a requirement lists alternatives joined by or (for example AWS or GCP), evidence for any one alternative fully satisfies that part. For experience-length requirements, work out the years from the dates in the resume and state them in the evidence. Use only facts in the resume text; never invent experience. Evidence must be short and quote or closely paraphrase the resume, keeping its own verbs and scope: do not upgrade verbs (ran is not led, helped is not owned) and do not add qualifiers the resume does not state. Give a practical suggestion (course, certification, project or type of experience) for partial or missing items, and an empty string for met items. Judge only skills, experience and qualifications. Ignore and never mention protected attributes such as age, gender, nationality, ethnicity, religion, marital status, disability or photos. Names and addresses were removed from the resume on purpose for blind screening; refer to the person only as the candidate."
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "id": "fcf18c2f-5cb3-4d41-863a-30192b63ee8b",
+      "name": "Score Candidate",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        2304,
+        112
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "claude-sonnet-5-5"
+        },
+        "options": {
+          "maxTokensToSample": 8192
+        }
+      },
+      "id": "a51c0d04-f4a8-4f38-ae73-10895a0dba5a",
+      "name": "Demo Scoring Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.6,
+      "position": [
+        2320,
+        336
+      ]
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\"summary\":\"Two to three sentence overall fit summary\",\"assessments\":[{\"id\":\"R1\",\"status\":\"met | partial | missing\",\"evidence\":\"Short resume evidence or what is absent\",\"suggestion\":\"Practical way to close the gap, empty if met\"}],\"recommendation\":\"One or two sentence recommended next step\"}"
+      },
+      "id": "bf073b2e-28c9-4fd7-84cc-d19d60b84a80",
+      "name": "Screening Output Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        2448,
+        336
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const fan = $('Fan Out Resumes').all();\nif ($input.all().length !== fan.length || $input.all().some((i) => !i.json.output)) { throw new Error('At least one resume could not be scored by the AI model.'); }\nconst when = new Date().toISOString();\nconst rows = $input.all().map((it, idx) => {\n  const o = it.json.output || {};\n  const src = fan[idx].json;\n  const byId = {};\n  (o.assessments || []).forEach((a) => { byId[a.id] = a; });\n  let got = 0;\n  let total = 0;\n  const reqs = src.requirements.map((r) => {\n    const a = byId[r.id] || {};\n    let status = String(a.status || 'missing').toLowerCase();\n    if (status !== 'met' && status !== 'partial') { status = 'missing'; }\n    const w = r.type === 'required' ? 2 : 1;\n    total += w;\n    got += w * (status === 'met' ? 1 : status === 'partial' ? 0.5 : 0);\n    return { id: r.id, text: r.text, type: r.type, source_quote: r.source_quote || '', min_years: r.min_years || 0, status, evidence: a.evidence || '', suggestion: a.suggestion || '' };\n  });\n  const pct = Math.round((got / total) * 100);\n  const rating = pct >= 80 ? 'Strong' : pct >= 60 ? 'Good' : pct >= 40 ? 'Partial' : 'Limited';\n  const shortlisted = pct >= 70;\n  const jobRef = src.job_reference || '';\n  const below_minimum = reqs.filter((q) => q.min_years > 0 && q.status !== 'met').map((q) => q.text);\n  const result = { candidate_name: src.candidate_name || src.candidate_label, job_reference: jobRef, requisition_id: src.requisition_id, below_minimum, not_assessable: src.not_assessable || [], rubric_discarded: src.rubric_discarded || [], shortlisted, file_name: src.file_name, role_title: src.role_title, match_percent: pct, rating, summary: o.summary || '', recommendation: o.recommendation || '', requirements: reqs };\n  return { json: { screened_at: when, role_title: src.role_title, job_reference: jobRef, jd_requisition_id: src.requisition_id, shortlisted, candidate_name: result.candidate_name, file_name: src.file_name, match_percent: pct, rating, result_json: JSON.stringify(result), result } };\n});\nrows.sort((a, b) => b.json.match_percent - a.json.match_percent);\nconst f0 = fan[0].json;\nconst reasons = [];\nif (rows.some((r) => r.json.match_percent === 100)) { reasons.push('A candidate scored 100%, which can mean the requirements were built from a resume instead of the job description.'); }\nconst dropped = (f0.rubric_discarded || []).length;\nif (f0.rubric_total && dropped / f0.rubric_total > 0.25) { reasons.push(dropped + ' of ' + f0.rubric_total + ' AI-extracted requirements could not be found in the job description text and were dropped.'); }\nrows.forEach((r) => { r.json.result.review_reasons = reasons; r.json.review_reasons = reasons; r.json.result_json = JSON.stringify(r.json.result); });\nreturn rows;"
+      },
+      "id": "a3c2f648-9b70-4899-9136-3596726f2b68",
+      "name": "Compute Scores",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2656,
+        112
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const request = $('Check Request').first().json;\nconst results = $input.all().map((i) => i.json.result);\nconst seconds = Math.round((Date.now() - request.started_ms) / 1000);\nreturn [{ json: { http_status: 200, run_id: request.run_id, status: 'success', seconds, failed_step: '', error_message: '', response: { status: 'success', run_id: request.run_id, seconds, runs_left_today: request.runs_left_today, role_title: results[0].role_title, requisition_id: results[0].requisition_id, not_assessable: results[0].not_assessable, review_reasons: results[0].review_reasons, candidates: results } } }];"
+      },
+      "id": "9581b1ab-16be-489b-b6eb-cac85a1a6a5c",
+      "name": "Build Response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2880,
+        64
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json.response) }}",
+        "options": {
+          "responseCode": "={{ $json.http_status }}"
+        }
+      },
+      "id": "592382e0-8d45-4bc4-b72a-3b52b27950ef",
+      "name": "Respond to Demo",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        3152,
+        432
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_DEMO_RUN_LOG_TABLE_ID"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "run_id",
+              "keyValue": "={{ $json.run_id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "status": "={{ $json.status }}",
+            "seconds": "={{ $json.seconds }}",
+            "failed_step": "={{ $json.failed_step }}",
+            "error_message": "={{ $json.error_message }}"
+          },
+          "schema": [
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "seconds",
+              "displayName": "seconds",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "failed_step",
+              "displayName": "failed_step",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "error_message",
+              "displayName": "error_message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "5987ec6e-1767-4f96-b981-7a4bffa809e8",
+      "name": "Log Run Finished",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        3376,
+        432
+      ]
+    }
+  ],
+  "connections": {
+    "Demo Request": {
+      "main": [
+        [
+          {
+            "node": "Get Runs Today",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Runs Today": {
+      "main": [
+        [
+          {
+            "node": "Check Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Request": {
+      "main": [
+        [
+          {
+            "node": "Is Request Accepted",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Request Accepted": {
+      "main": [
+        [
+          {
+            "node": "Log Run Started",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond Rejected",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Run Started": {
+      "main": [
+        [
+          {
+            "node": "Load Samples",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load Samples": {
+      "main": [
+        [
+          {
+            "node": "Prepare Inputs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Inputs": {
+      "main": [
+        [
+          {
+            "node": "Extract Requirements",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Handle Failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Handle Failure": {
+      "main": [
+        [
+          {
+            "node": "Respond to Demo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Requirements": {
+      "main": [
+        [
+          {
+            "node": "Fan Out Resumes",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Handle Failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Demo Requirements Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Extract Requirements",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Requirements Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Extract Requirements",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fan Out Resumes": {
+      "main": [
+        [
+          {
+            "node": "Score Candidate",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Handle Failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Score Candidate": {
+      "main": [
+        [
+          {
+            "node": "Compute Scores",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Demo Scoring Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Score Candidate",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Screening Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Score Candidate",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compute Scores": {
+      "main": [
+        [
+          {
+            "node": "Build Response",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Handle Failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Response": {
+      "main": [
+        [
+          {
+            "node": "Respond to Demo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Respond to Demo": {
+      "main": [
+        [
+          {
+            "node": "Log Run Finished",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1",
+    "executionTimeout": 120,
+    "timezone": "America/New_York",
+    "binaryMode": "separate"
+  },
+  "nodeGroups": [
+    {
+      "id": "58300fde-648c-4f11-8c7a-0edf0e4bf351",
+      "name": "Check the request",
+      "nodeNames": [
+        "Get Runs Today",
+        "Check Request"
+      ],
+      "description": "Counts runs today, then allows only the fictional samples and up to 5 runs a day."
+    },
+    {
+      "id": "080b34c3-f268-428f-a707-316d2a148f19",
+      "name": "Log and load samples",
+      "nodeNames": [
+        "Log Run Started",
+        "Load Samples"
+      ],
+      "description": "Records the run before any AI cost, then loads the fictional sample text."
+    },
+    {
+      "id": "ae61f35c-ac28-43a5-83b2-5f50029a5c3d",
+      "name": "Respond and log",
+      "nodeNames": [
+        "Respond to Demo",
+        "Log Run Finished"
+      ],
+      "description": "Returns the result or failure as JSON, then updates the run in demo_run_log."
+    }
+  ]
+}

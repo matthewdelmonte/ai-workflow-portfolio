@@ -312,7 +312,7 @@
       ],
       "parameters": {
         "promptType": "define",
-        "text": "=Requirements:\n{{ $json.requirements_text }}\n\nResume (contact details removed):\n{{ $json.resume_text }}",
+        "text": "=Today's date: {{ $now.setZone('America/New_York').toFormat('yyyy-LL-dd') }}. Treat Present or Current in the resume as this date when working out years of experience.\n\nRequirements:\n{{ $json.requirements_text }}\n\nResume (contact details removed):\n{{ $json.resume_text }}",
         "hasOutputParser": true,
         "messages": {
           "messageValues": [

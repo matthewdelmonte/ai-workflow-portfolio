@@ -1,0 +1,357 @@
+{
+  "status": "success",
+  "seconds": 15,
+  "role_title": "AI Program Manager",
+  "requisition_id": "DEMO-0001",
+  "not_assessable": [
+    {
+      "text": "Willingness to travel up to 10% of the time",
+      "source_quote": "Willingness to travel up to 10% of the time"
+    }
+  ],
+  "review_reasons": [],
+  "candidates": [
+    {
+      "candidate_name": "Maren Oakfield",
+      "job_reference": "",
+      "requisition_id": "DEMO-0001",
+      "below_minimum": [],
+      "not_assessable": [
+        {
+          "text": "Willingness to travel up to 10% of the time",
+          "source_quote": "Willingness to travel up to 10% of the time"
+        }
+      ],
+      "rubric_discarded": [],
+      "shortlisted": true,
+      "file_name": "resume-maren-oakfield.pdf",
+      "role_title": "AI Program Manager",
+      "match_percent": 97,
+      "rating": "Strong",
+      "summary": "The candidate shows strong alignment with the required criteria: nearly ten years of project and program management, n8n automation delivery, Python, Jira, executive reporting and human approval steps for AI-drafted replies. Claude API use and parcel logistics context also cover two of the preferred items. The only gap is a formal PMP or equivalent certification.",
+      "recommendation": "Strong match. Advance to interview and confirm depth in the n8n portfolio, the human review design for AI outputs, and any plans to obtain a PMP or equivalent certification.",
+      "requirements": [
+        {
+          "id": "R1",
+          "text": "5+ years of program or project management experience",
+          "type": "required",
+          "source_quote": "5+ years of program or project management experience",
+          "min_years": 5,
+          "status": "met",
+          "evidence": "Project Manager Mar 2017 to Dec 2020 (about 3.8 years) plus Senior Program Manager Jan 2021 to Present (about 6 years) gives roughly 9.8 years of program or project management.",
+          "suggestion": ""
+        },
+        {
+          "id": "R2",
+          "text": "Experience delivering workflow automation projects using tools such as n8n, Zapier or Make",
+          "type": "required",
+          "source_quote": "Experience delivering workflow automation projects using tools such as n8n, Zapier or Make",
+          "min_years": 0,
+          "status": "met",
+          "evidence": "\"Led a portfolio of nine automation projects built in n8n for a parcel logistics team\".",
+          "suggestion": ""
+        },
+        {
+          "id": "R3",
+          "text": "Working knowledge of Python or JavaScript",
+          "type": "required",
+          "source_quote": "Working knowledge of Python or JavaScript",
+          "min_years": 0,
+          "status": "met",
+          "evidence": "\"Built Python scripts that call the Claude API to classify support tickets\".",
+          "suggestion": ""
+        },
+        {
+          "id": "R4",
+          "text": "Experience managing projects in Jira or a similar tool",
+          "type": "required",
+          "source_quote": "Experience managing projects in Jira or a similar tool",
+          "min_years": 0,
+          "status": "met",
+          "evidence": "\"Managed software delivery in Jira for three product teams\" at Tidewell Systems.",
+          "suggestion": ""
+        },
+        {
+          "id": "R5",
+          "text": "Experience reporting status and risk to senior stakeholders",
+          "type": "required",
+          "source_quote": "Experience reporting status and risk to senior stakeholders",
+          "min_years": 0,
+          "status": "met",
+          "evidence": "\"Presented monthly status and risk reports to the executive team\".",
+          "suggestion": ""
+        },
+        {
+          "id": "R6",
+          "text": "Experience defining human review steps for AI-assisted processes",
+          "type": "required",
+          "source_quote": "Experience defining human review steps for AI-assisted processes",
+          "min_years": 0,
+          "status": "met",
+          "evidence": "\"Defined human approval steps for AI-drafted customer replies before release\".",
+          "suggestion": ""
+        },
+        {
+          "id": "R7",
+          "text": "PMP certification or equivalent",
+          "type": "preferred",
+          "source_quote": "PMP certification or equivalent",
+          "min_years": 0,
+          "status": "partial",
+          "evidence": "No PMP or equivalent certification listed; only \"Completed a project risk management course\".",
+          "suggestion": "Pursue PMP, PRINCE2 or PMI-ACP certification to formalise the project management experience."
+        },
+        {
+          "id": "R8",
+          "text": "Experience with LLM APIs such as Claude or OpenAI",
+          "type": "preferred",
+          "source_quote": "Experience with LLM APIs such as Claude or OpenAI",
+          "min_years": 0,
+          "status": "met",
+          "evidence": "\"Built Python scripts that call the Claude API to classify support tickets\".",
+          "suggestion": ""
+        },
+        {
+          "id": "R9",
+          "text": "Experience in logistics or transportation",
+          "type": "preferred",
+          "source_quote": "Experience in logistics or transportation",
+          "min_years": 0,
+          "status": "met",
+          "evidence": "Automation projects built \"for a parcel logistics team\" at Larkmoor Parcel.",
+          "suggestion": ""
+        }
+      ],
+      "review_reasons": []
+    },
+    {
+      "candidate_name": "Tobin Ashgrove",
+      "job_reference": "",
+      "requisition_id": "DEMO-0001",
+      "below_minimum": [],
+      "not_assessable": [
+        {
+          "text": "Willingness to travel up to 10% of the time",
+          "source_quote": "Willingness to travel up to 10% of the time"
+        }
+      ],
+      "rubric_discarded": [],
+      "shortlisted": false,
+      "file_name": "resume-tobin-ashgrove.docx",
+      "role_title": "AI Program Manager",
+      "match_percent": 50,
+      "rating": "Partial",
+      "summary": "The candidate is a project manager with about 4.6 years in PM roles and 6.9 years in total, including Jira use and Zapier automations. Evidence is thin on Python depth, senior stakeholder reporting, human review of AI processes, and LLM APIs. No PMP or logistics background is shown.",
+      "recommendation": "Worth considering with reservations. The candidate meets the experience-length and Jira requirements and has some Zapier exposure. Gaps remain in Python depth, senior risk reporting, AI human-review design and LLM APIs. Probe these in interview and consider the role if the candidate can show real automation delivery.",
+      "requirements": [
+        {
+          "id": "R1",
+          "text": "5+ years of program or project management experience",
+          "type": "required",
+          "source_quote": "5+ years of program or project management experience",
+          "min_years": 5,
+          "status": "met",
+          "evidence": "Project Manager Jun 2022 to Present (about 4.5 years to 2026-12-31) plus Project Coordinator Feb 2020 to May 2022 (about 2.3 years), roughly 6.9 years combined; only the PM title is about 4.5 years.",
+          "suggestion": ""
+        },
+        {
+          "id": "R2",
+          "text": "Experience delivering workflow automation projects using tools such as n8n, Zapier or Make",
+          "type": "required",
+          "source_quote": "Experience delivering workflow automation projects using tools such as n8n, Zapier or Make",
+          "min_years": 0,
+          "status": "partial",
+          "evidence": "\"Set up Zapier automations for meeting notes and intake forms\" is the only automation work listed. It was set up, but it is not described as a delivered project, and no n8n or Make is mentioned.",
+          "suggestion": "Run a documented end-to-end automation project (scope, build, rollout, measured results) in Zapier, n8n or Make and add it to the resume."
+        },
+        {
+          "id": "R3",
+          "text": "Working knowledge of Python or JavaScript",
+          "type": "required",
+          "source_quote": "Working knowledge of Python or JavaScript",
+          "min_years": 0,
+          "status": "partial",
+          "evidence": "Skills list only \"Beginner Python course completed\"; no applied Python or JavaScript work is shown.",
+          "suggestion": "Build a small Python project, such as an API script or data-cleanup automation, and publish it to show working knowledge."
+        },
+        {
+          "id": "R4",
+          "text": "Experience managing projects in Jira or a similar tool",
+          "type": "required",
+          "source_quote": "Experience managing projects in Jira or a similar tool",
+          "min_years": 0,
+          "status": "met",
+          "evidence": "\"Managed clinic system rollouts and tracked work in Jira\" as Project Manager.",
+          "suggestion": ""
+        },
+        {
+          "id": "R5",
+          "text": "Experience reporting status and risk to senior stakeholders",
+          "type": "required",
+          "source_quote": "Experience reporting status and risk to senior stakeholders",
+          "min_years": 0,
+          "status": "partial",
+          "evidence": "\"Prepared weekly status summaries for department managers\"; no mention of risk reporting or senior stakeholders.",
+          "suggestion": "Gain experience presenting status and risk reports (e.g. RAID logs, steering committee updates) to directors or executives."
+        },
+        {
+          "id": "R6",
+          "text": "Experience defining human review steps for AI-assisted processes",
+          "type": "required",
+          "source_quote": "Experience defining human review steps for AI-assisted processes",
+          "min_years": 0,
+          "status": "missing",
+          "evidence": "No mention of defining human review steps or approval checkpoints for AI-assisted processes.",
+          "suggestion": "Design a human-in-the-loop review process for an AI-assisted workflow, and study responsible AI or AI governance practices."
+        },
+        {
+          "id": "R7",
+          "text": "PMP certification or equivalent",
+          "type": "preferred",
+          "source_quote": "PMP certification or equivalent",
+          "min_years": 0,
+          "status": "missing",
+          "evidence": "No PMP or equivalent certification is listed.",
+          "suggestion": "Pursue PMP or CAPM, or PRINCE2 or an Agile certification such as PSM or CSM."
+        },
+        {
+          "id": "R8",
+          "text": "Experience with LLM APIs such as Claude or OpenAI",
+          "type": "preferred",
+          "source_quote": "Experience with LLM APIs such as Claude or OpenAI",
+          "min_years": 0,
+          "status": "partial",
+          "evidence": "Only \"Uses ChatGPT for drafting documents\"; this is a chat tool, not API use.",
+          "suggestion": "Build a small project that calls the Claude or OpenAI API, for example within a Zapier or n8n workflow."
+        },
+        {
+          "id": "R9",
+          "text": "Experience in logistics or transportation",
+          "type": "preferred",
+          "source_quote": "Experience in logistics or transportation",
+          "min_years": 0,
+          "status": "missing",
+          "evidence": "Experience is in clinic system rollouts at a health group; no logistics or transportation work is listed.",
+          "suggestion": "Study logistics workflows (shipment tracking, dispatch, warehouse operations) or seek a project in that sector."
+        }
+      ],
+      "review_reasons": []
+    },
+    {
+      "candidate_name": "Isolde Penwarrow",
+      "job_reference": "",
+      "requisition_id": "DEMO-0001",
+      "below_minimum": [
+        "5+ years of program or project management experience"
+      ],
+      "not_assessable": [
+        {
+          "text": "Willingness to travel up to 10% of the time",
+          "source_quote": "Willingness to travel up to 10% of the time"
+        }
+      ],
+      "rubric_discarded": [],
+      "shortlisted": false,
+      "file_name": "resume-isolde-penwarrow.pdf",
+      "role_title": "AI Program Manager",
+      "match_percent": 0,
+      "rating": "Limited",
+      "summary": "The candidate is a customer service lead (Apr 2021 to Present) who supervises a team of eight and rewrote a returns process guide. The resume shows no program or project management role, workflow automation, programming, project tooling, stakeholder reporting, AI review design, certification, LLM or logistics experience. It reads as an early career move toward project work.",
+      "recommendation": "Not a fit for this role at present. The candidate meets none of the required criteria and has no project management background. Consider only if the role could be reframed as an entry-level or trainee position; otherwise suggest building project, automation and Python experience first.",
+      "requirements": [
+        {
+          "id": "R1",
+          "text": "5+ years of program or project management experience",
+          "type": "required",
+          "source_quote": "5+ years of program or project management experience",
+          "min_years": 5,
+          "status": "missing",
+          "evidence": "No program or project management role listed. Roles are Customer Service Lead (Apr 2021 to Present, about 5.7 years) and Service Representative (Jul 2018 to Mar 2021), both in customer service. Supervising a team of eight is people supervision, not project management.",
+          "suggestion": "Take on a formal project, such as leading a process improvement initiative with defined scope, timeline and deliverables, and pursue CAPM or PMP training to build documented project management experience."
+        },
+        {
+          "id": "R2",
+          "text": "Experience delivering workflow automation projects using tools such as n8n, Zapier or Make",
+          "type": "required",
+          "source_quote": "Experience delivering workflow automation projects using tools such as n8n, Zapier or Make",
+          "min_years": 0,
+          "status": "missing",
+          "evidence": "No mention of n8n, Zapier, Make or any workflow automation work.",
+          "suggestion": "Build and document a small automation in Zapier, Make or n8n, for example automating returns ticket routing, and then seek a work project that delivers one."
+        },
+        {
+          "id": "R3",
+          "text": "Working knowledge of Python or JavaScript",
+          "type": "required",
+          "source_quote": "Working knowledge of Python or JavaScript",
+          "min_years": 0,
+          "status": "missing",
+          "evidence": "Skills list only spreadsheets, scheduling and conflict resolution; no Python or JavaScript.",
+          "suggestion": "Complete an introductory Python course and build a few small scripts, such as spreadsheet or API automation, to show working knowledge."
+        },
+        {
+          "id": "R4",
+          "text": "Experience managing projects in Jira or a similar tool",
+          "type": "required",
+          "source_quote": "Experience managing projects in Jira or a similar tool",
+          "min_years": 0,
+          "status": "missing",
+          "evidence": "No Jira or similar project tracking tool mentioned; only spreadsheets and scheduling are listed.",
+          "suggestion": "Learn Jira, Asana or Trello through a free tier or Atlassian training, and use it to track a real team or personal project."
+        },
+        {
+          "id": "R5",
+          "text": "Experience reporting status and risk to senior stakeholders",
+          "type": "required",
+          "source_quote": "Experience reporting status and risk to senior stakeholders",
+          "min_years": 0,
+          "status": "missing",
+          "evidence": "No reporting of status or risk to senior stakeholders; the resume shows only supervising a team and training staff.",
+          "suggestion": "Volunteer to prepare regular status and risk updates for management on a team initiative, and learn RAID logs and concise executive reporting formats."
+        },
+        {
+          "id": "R6",
+          "text": "Experience defining human review steps for AI-assisted processes",
+          "type": "required",
+          "source_quote": "Experience defining human review steps for AI-assisted processes",
+          "min_years": 0,
+          "status": "missing",
+          "evidence": "No AI-assisted processes or human review steps mentioned. The closest item is rewriting the returns process guide, which is a standard process document.",
+          "suggestion": "Study human-in-the-loop design for AI workflows and draft a sample review checkpoint design for an AI-assisted support process, such as AI-drafted replies reviewed before sending."
+        },
+        {
+          "id": "R7",
+          "text": "PMP certification or equivalent",
+          "type": "preferred",
+          "source_quote": "PMP certification or equivalent",
+          "min_years": 0,
+          "status": "missing",
+          "evidence": "No certifications listed.",
+          "suggestion": "Work toward CAPM or PMP, or an equivalent such as PRINCE2 Foundation or Google Project Management Certificate, as a first step."
+        },
+        {
+          "id": "R8",
+          "text": "Experience with LLM APIs such as Claude or OpenAI",
+          "type": "preferred",
+          "source_quote": "Experience with LLM APIs such as Claude or OpenAI",
+          "min_years": 0,
+          "status": "missing",
+          "evidence": "No LLM API experience (Claude, OpenAI or similar) mentioned.",
+          "suggestion": "Complete a short hands-on project calling the Claude or OpenAI API, such as summarizing support emails, and document the results."
+        },
+        {
+          "id": "R9",
+          "text": "Experience in logistics or transportation",
+          "type": "preferred",
+          "source_quote": "Experience in logistics or transportation",
+          "min_years": 0,
+          "status": "missing",
+          "evidence": "Experience is in a retail customer service setting (outfitters store); no logistics or transportation work stated. Returns process guide is the nearest related item but it is not logistics experience.",
+          "suggestion": "Seek exposure to fulfillment, shipping or returns logistics, or take an introductory supply chain course, to build logistics context."
+        }
+      ],
+      "review_reasons": []
+    }
+  ],
+  "recorded_on": "2026-12-31"
+}
